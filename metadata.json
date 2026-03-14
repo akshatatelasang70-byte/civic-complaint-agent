@@ -1,0 +1,9 @@
+{
+  "name": "Remix: CivicAgent AI",
+  "description": "AI-powered civic complaint agent that automatically understands, categorizes, and routes citizen grievances via text, voice, and images.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Private user data for a citizen",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["citizen", "admin"] },
+        "redemptionHistory": { "type": "array" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Profile": {
+      "title": "Profile",
+      "description": "Public profile data for a citizen",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "avatar": { "type": "string" },
+        "points": { "type": "integer" },
+        "totalReports": { "type": "integer" },
+        "verifiedReports": { "type": "integer" },
+        "impactScore": { "type": "integer" },
+        "badges": { "type": "array" }
+      },
+      "required": ["uid", "name", "points"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "A civic issue reported by a citizen",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "authorUid": { "type": "string", "description": "UID of the reporter" },
+        "timestamp": { "type": "integer" },
+        "type": { "type": "string", "enum": ["text", "image", "voice"] },
+        "content": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "audioUrl": { "type": "string" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" },
+            "address": { "type": "string" }
+          }
+        },
+        "category": { "type": "string" },
+        "department": { "type": "string" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "status": { "type": "string" },
+        "summary": { "type": "string" },
+        "problemDetected": { "type": "string" },
+        "solution": { "type": "string" },
+        "aiReasoning": { "type": "string" },
+        "supportCount": { "type": "integer" }
+      },
+      "required": ["id", "authorUid", "timestamp", "category", "department", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "Private user data"
+    },
+    "/profiles/{uid}": {
+      "schema": "Profile",
+      "description": "Public user profiles"
+    },
+    "/complaints/{complaintId}": {
+      "schema": "Complaint",
+      "description": "Civic complaints"
+    }
+  }
+}

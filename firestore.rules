@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users (PRIVATE)
+    // Document ID: {uid}
+    // Fields: uid, email, role, redemptionHistory
+    //
+    // Collection: profiles (PUBLIC)
+    // Document ID: {uid}
+    // Fields: uid, name, avatar, points, totalReports, verifiedReports, impactScore, badges
+    //
+    // Collection: complaints (PUBLIC)
+    // Document ID: {complaintId}
+    // Fields: id, authorUid, timestamp, type, content, imageUrl, audioUrl, location, category, department, priority, status, summary, problemDetected, solution, aiReasoning, supportCount
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "akshatatelasang70@gmail.com" && request.auth.token.email_verified == true)); // Default admin
+}
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             data.email is string && data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidProfile(data) {
+      return data.uid == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.points is int && data.points >= 0;
+    }
+
+    function isValidComplaint(data) {
+      return data.id is string &&
+             data.authorUid == request.auth.uid &&
+             data.timestamp is int &&
+             data.category is string && data.category.size() < 100 &&
+             data.department is string &&
+             data.status is string &&
+             data.supportCount is int && data.supportCount >= 0;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == resource.data.role;
+      allow update: if isAdmin();
+    }
+
+    match /profiles/{userId} {
+      allow read: if true; // Public leaderboard
+      allow create: if isOwner(userId) && isValidProfile(request.resource.data);
+      allow update: if isOwner(userId) && isValidProfile(request.resource.data);
+      allow update: if isAdmin();
+    }
+
+    match /complaints/{complaintId} {
+      allow read: if true; // Public civic issues
+      allow create: if isAuthenticated() && isValidComplaint(request.resource.data);
+      allow update: if isAuthenticated() && (
+        (request.auth.uid == resource.data.authorUid && isValidComplaint(request.resource.data)) ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['supportCount']) && 
+         request.resource.data.supportCount == resource.data.supportCount + 1) ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+  }
+}
